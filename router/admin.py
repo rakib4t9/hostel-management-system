@@ -104,9 +104,12 @@ def list_rooms(db: db_dependency):
         "data": [
             {
                 "id": r.id,
+                "building_name" : r.building_name,
+                "floor" : r.floor,
                 "room_number": r.room_number,
                 "capacity": r.capacity,
                 "rent_per_seat": str(r.rent_per_seat),
+                "room_type" : r.room_type,
                 "status": r.status,
             }
             for r in rooms
