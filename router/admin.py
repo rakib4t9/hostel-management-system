@@ -31,9 +31,12 @@ def verify_admin(current_user: user_dependency):
 
 
 class RoomCreate(BaseModel):
+    building_name: str
+    floor: str
     room_number: str
     capacity: int
     rent_per_seat: Decimal
+    room_type: str
 
 
 class StudentCreate(BaseModel):
@@ -64,9 +67,12 @@ def create_room(room_data: RoomCreate,db: db_dependency):
         )
 
     new_room = Room(
+        building_name= room_data.building_name,
+        floor = room_data.floor,
         room_number=room_data.room_number,
         capacity=room_data.capacity,
         rent_per_seat=room_data.rent_per_seat,
+        room_type=room_data.room_type,
         status="Available",
     )
     db.add(new_room)
@@ -78,9 +84,12 @@ def create_room(room_data: RoomCreate,db: db_dependency):
         "message": "Room created successfully",
         "data": {
             "id": new_room.id,
+            "building_name" : new_room.building_name,
+            "floor" : new_room.floor,
             "room_number": new_room.room_number,
             "capacity": new_room.capacity,
             "rent_per_seat": str(new_room.rent_per_seat),
+            "room_type" : new_room.room_type,
             "status": new_room.status,
         },
     }

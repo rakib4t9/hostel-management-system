@@ -43,8 +43,11 @@ class Room(Base):
     
     id = Column(Integer,primary_key = True, index= True)
     room_number = Column(String, unique= True, index= True)
+    building_name = Column(String, unique= True, index= True)
+    floor = Column(String, unique =True, index= True)
     capacity = Column(Integer, nullable=False)
     rent_per_seat = Column(Numeric(10, 2), nullable=False)
+    room_type = Column(String, unique=True, index=True)
     status = Column(String, default= "Available")
     
     allocations = relationship("Allocation", back_populates="room")
