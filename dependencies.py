@@ -17,7 +17,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
 
 bcrypt_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-OAuth2_bearer = OAuth2PasswordBearer(tokenUrl="/admin/auth/login")
+OAuth2_bearer = OAuth2PasswordBearer(tokenUrl="/login")
 
 db_dependency = Annotated[Session, Depends(get_db)]
 
