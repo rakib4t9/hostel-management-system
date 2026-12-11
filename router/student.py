@@ -2,10 +2,12 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from fastapi.responses import JSONResponse
 from typing import Annotated
 
+from pytest import Session
+
 from dependencies import db_dependency, verify_admin, user_dependency
-from models import Student
-from schemas.student import StudentCreate
-from router.admin import StudentUpdate
+from models import Student, complaints, feedbacks
+from schemas.student import ComplaintCreate, FeedbackCreate, StudentCreate
+from router.admin import StudentUpdate, get_db
 
 router = APIRouter()
 
@@ -48,3 +50,52 @@ def update_student(current_user : user_dependency, student_data: StudentUpdate, 
     db.refresh(student)
     return{"message": "Student updated"}
 
+
+@router.get("/room", status_code=200)
+def get_student_room(current_user: user_dependency, db: db_dependency):
+    student = db.query(Student).filter(Student.id == current_user.get("id")).first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
+
+    room = student.room
+    if not room:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"message": "No room assigned to this student"},
+        )
+
+    return {
+        "status": "success",
+        "data": {
+            "room_number": room.room_number,
+            "bulding_name": room.building.name,
+            "floor_number": room.floor_number,
+            "room_type": room.room_type,
+            "capacity": room.capacity,
+        },
+    }
+    
+    
+@router.post("/complaints", status_code=201)
+def create_complaint(current_user:user_dependency,data: ComplaintCreate,db: db_dependency):
+    
+    complaint = complaints(
+        description = data.description,
+        student_id = current_user.get("id"),
+    )
+    db.add(complaint)
+    db.commit()
+    db.refresh(complaint)
+    return complaint
+    
+@router.post("/feedbacks", status_code=201)
+def create_feedback(current_user : user_dependency, data: FeedbackCreate,db: db_dependency):
+    feedback = feedbacks(
+        description = data.description,
+        rating = data.rating,
+        student_id = current_user.get("id"),
+    )
+    db.add(feedback)
+    db.commit()
+    db.refresh(feedback)
+    return feedback

@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+import datetime
+
+from pydantic import BaseModel, Field
 from typing import Optional
 
 class StudentCreate(BaseModel):
@@ -24,3 +26,34 @@ class StudentOut(StudentCreate):
     id : int
     class Config:
         from_attributes = True
+        
+
+
+class ComplaintCreate(BaseModel):
+
+    description: str
+    
+class ComplaintOut(BaseModel):
+    id: int
+    description: str
+    status: str
+    created_at: datetime.datetime
+
+    class Config:
+        from_attributes = True
+
+
+class FeedbackCreate(BaseModel):
+    description: str
+    rating: int = Field(ge=1, le=5)
+    
+
+class FeedbackOut(BaseModel):
+    id: int
+    description: str
+    rating: int
+    created_at: datetime.datetime
+
+    class Config:
+        from_attributes = True
+        

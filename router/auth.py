@@ -101,4 +101,4 @@ def user_login(db: db_dependency,form_data : Annotated[OAuth2PasswordRequestForm
     if not  user:
         raise HTTPException(status_code=401 , detail='Incorrect email or password')
     token = create_access_token(user.email, user.id,user.role, timedelta(minutes = 60))
-    return {"message": "Student login successful","access_token": token}
+    return {"message": " Login successful","access_token": token}

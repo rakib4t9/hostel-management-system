@@ -2,7 +2,7 @@ from sqlalchemy import Column, Integer, String, DateTime, Numeric
 from database import Base
 from decimal import Decimal
 from sqlalchemy import Float, ForeignKey,Date, Boolean
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Optional
 from sqlalchemy.orm import relationship
 
@@ -82,4 +82,27 @@ class Bill(Base):
     
     student = relationship("Student", back_populates= "bills")
     allocation = relationship("Allocation", back_populates= "bills")
+    
+    
+class complaints(Base):
+    __tablename__ = "complaints"
+    
+    id = Column(Integer, primary_key= True)
+    student_id = Column(ForeignKey("students.id"), index= True)
+    description = Column(String(255), nullable=False)
+    status = Column(String(20), default= "Pending")
+    created_at = Column(DateTime, default=datetime.now(timezone.utc))
+    
+    student = relationship("Student", backref="complaints")
+    
+class feedbacks(Base):
+    __tablename__ = "feedbacks"
+    
+    id = Column(Integer, primary_key= True)
+    student_id = Column(ForeignKey("students.id"), index= True)
+    description = Column(String(255), nullable=False)
+    rating = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default = datetime.now(timezone.utc))
+    
+    student = relationship("Student", backref="feedbacks")
     
