@@ -12,13 +12,12 @@ from router.admin import StudentUpdate, get_db
 router = APIRouter()
 
 
-@router.get("/profile", status_code=201)
+@router.get("/profile", status_code = status.HTTP_200_OK)
 def student_profile(current_user: user_dependency, db: db_dependency):
     student = db.query(Student).filter(Student.id == current_user.get("id")).first()
     if not student:
         raise HTTPException(status_code = status.HTTP_404_NOT_FOUND, detail="Student not found")
     return {
-        "status": "success",
         "data": {
             "id": student.id,
             "name": student.name,
@@ -32,7 +31,7 @@ def student_profile(current_user: user_dependency, db: db_dependency):
     }
 
 
-@router.put("/students/{student_roll}", status_code = 200)
+@router.put("/students/{student_roll}", status_code = status.HTTP_200_OK)
 def update_student(current_user : user_dependency, student_data: StudentUpdate, db: db_dependency):
     student = db.query(Student).filter(Student.roll == current_user.roll).first()
     
@@ -51,7 +50,7 @@ def update_student(current_user : user_dependency, student_data: StudentUpdate, 
     return{"message": "Student updated"}
 
 
-@router.get("/room", status_code=200)
+@router.get("/room", status_code = status.HTTP_200_OK)
 def get_student_room(current_user: user_dependency, db: db_dependency):
     student = db.query(Student).filter(Student.id == current_user.get("id")).first()
     if not student:
@@ -65,7 +64,6 @@ def get_student_room(current_user: user_dependency, db: db_dependency):
         )
 
     return {
-        "status": "success",
         "data": {
             "room_number": room.room_number,
             "bulding_name": room.building.name,
@@ -76,7 +74,7 @@ def get_student_room(current_user: user_dependency, db: db_dependency):
     }
     
     
-@router.post("/complaints", status_code=201)
+@router.post("/complaints", status_code = status.HTTP_201_CREATED)
 def create_complaint(current_user:user_dependency,data: ComplaintCreate,db: db_dependency):
     
     complaint = complaints(
@@ -88,7 +86,7 @@ def create_complaint(current_user:user_dependency,data: ComplaintCreate,db: db_d
     db.refresh(complaint)
     return complaint
     
-@router.post("/feedbacks", status_code=201)
+@router.post("/feedbacks", status_code = status.HTTP_201_CREATED)
 def create_feedback(current_user : user_dependency, data: FeedbackCreate,db: db_dependency):
     feedback = feedbacks(
         description = data.description,

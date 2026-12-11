@@ -99,7 +99,6 @@ def create_room(room_data: RoomCreate,db: db_dependency):
 def list_rooms(db: db_dependency):
     rooms = db.query(Room).all()
     return {
-        "status_code": 200,
         "message": "Rooms fetched successfully",
         "data": [
             {
@@ -141,7 +140,6 @@ def create_student(student_data: StudentCreate,db: db_dependency):
     db.refresh(new_student)
 
     return {
-        "status_code": 201,
         "message": "Student added successfully",
         "data": {
             "id": new_student.id,
@@ -153,7 +151,7 @@ def create_student(student_data: StudentCreate,db: db_dependency):
         },
     }
     
-@router.get("/students", status_code=200)
+@router.get("/students", status_code = status.HTTP_200_OK)
 def get_students(db: db_dependency):
     students = db.query(Student).all()
     return students
@@ -161,7 +159,7 @@ def get_students(db: db_dependency):
 
 
 
-@router.get("/students/{roll}")
+@router.get("/students/{roll}",status_code = status.HTTP_200_OK)
 def get_student(roll: int, db: db_dependency):
     student = db.query(Student).filter(Student.roll == roll).first()
     if not student:
