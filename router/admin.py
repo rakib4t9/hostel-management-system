@@ -1,12 +1,13 @@
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
 from schemas.student import  StudentOut
 from dependencies import db_dependency, user_dependency
 from database import Sessionlocal
-from models import Room, Student
+from models import Room, Student, complaints, feedbacks
 
 router = APIRouter()
 
@@ -55,9 +56,25 @@ class StudentUpdate(BaseModel):
     guardian_name: str | None = None
     guardian_phone: str | None = None
     address: str | None = None
-    
 
-@router.post("/rooms", status_code = status.HTTP_201_CREATED)
+
+class ComplaintStatusUpdate(BaseModel):
+    status: Literal["Pending", "Resolved"]
+
+
+
+
+
+@router.get("/admin/students", status_code = status.HTTP_200_OK)
+def get_students(db: db_dependency):
+    students = db.query(Student).all()
+    return students
+
+
+
+
+
+@router.post("/admin/rooms", status_code = status.HTTP_201_CREATED)
 def create_room(room_data: RoomCreate,db: db_dependency):
     existing = db.query(Room).filter(Room.room_number == room_data.room_number).first()
     if existing:
@@ -80,7 +97,6 @@ def create_room(room_data: RoomCreate,db: db_dependency):
     db.refresh(new_room)
 
     return {
-        "status_code": 201,
         "message": "Room created successfully",
         "data": {
             "id": new_room.id,
@@ -95,7 +111,10 @@ def create_room(room_data: RoomCreate,db: db_dependency):
     }
 
 
-@router.get("/rooms", status_code = status.HTTP_200_OK)
+
+
+
+@router.get("/admin/rooms", status_code = status.HTTP_200_OK)
 def list_rooms(db: db_dependency):
     rooms = db.query(Room).all()
     return {
@@ -116,7 +135,9 @@ def list_rooms(db: db_dependency):
     }
 
 
-@router.post("/students", status_code = status.HTTP_201_CREATED)
+
+
+@router.post("/admin/students", status_code = status.HTTP_201_CREATED)
 def create_student(student_data: StudentCreate,db: db_dependency):
     exsisting_student = db.query(Student).filter(Student.roll == student_data.roll).first()
     
@@ -151,15 +172,104 @@ def create_student(student_data: StudentCreate,db: db_dependency):
         },
     }
     
-@router.get("/students", status_code = status.HTTP_200_OK)
-def get_students(db: db_dependency):
-    students = db.query(Student).all()
-    return students
+    
+    
+    
+@router.get("/admin/complaints", dependencies = [Depends(verify_admin)], status_code = status.HTTP_200_OK)
+def all_complaints(db: db_dependency, complaint_status : str | None = None):
+        query = db.query(complaints).options(joinedload(complaints.student))
+        if complaint_status:
+            query = query.filter(complaints.status == complaint_status)
+        items = query.order_by(complaints.created_at.desc()).all()
+        return[
+            {
+                "id" : c.id,
+                "description": c.description,
+                "status": c.status,
+                "created_at": c.created_at,
+                "student_name": c.student.name,
+                "student_roll": c.student.roll,
+            }
+            for c in items
+        ]
 
 
 
 
-@router.get("/students/{roll}",status_code = status.HTTP_200_OK)
+@router.patch("/admin/complaints/{complaint_id}", dependencies=[Depends(verify_admin)])
+def update_complaint_status(complaint_id: int, data: ComplaintStatusUpdate, db: db_dependency):
+    
+    complaint = db.query(complaints).filter(complaints.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    complaint.status = data.status
+    db.commit()
+    return {"message": "Status updated"}
+
+
+@router.get("/admin/feedbacks", dependencies=[Depends(verify_admin)])
+def all_feedbacks(db: db_dependency):
+    items = db.query(feedbacks).options(joinedload(feedbacks.student)).order_by(feedbacks.created_at.desc())
+    return [
+        {
+            "id": f.id,
+            "description": f.description,
+            "rating": f.rating,
+            "created_at": f.created_at,
+            "student_name": f.student.name,
+            "student_roll": f.student.roll,
+        }
+        for f in items
+    ]
+
+
+
+
+
+@router.get("/admin/rooms/availability", dependencies=[Depends(verify_admin)])
+def rooms_availability(db: db_dependency, only_available: bool = False):
+    rows = (
+        db.query(Room, func.count(Student.id).label("occupied"))
+        .outerjoin(Student, Student.id == Room.id)
+        .group_by(Room.id)
+        .all()
+    )
+    result = []
+    for room, occupied in rows:
+        available = room.capacity - occupied
+        if only_available and available <= 0:
+            continue
+        result.append({
+            "room_number": room.room_number,
+            "building_name": room.building.name,
+            "capacity": room.capacity,
+            "occupied": occupied,
+            "available": available,
+        })
+    return result
+
+
+
+
+@router.get("/admin/complaints/pending-count", dependencies=[Depends(verify_admin)])
+def pending_complaints_count(db: db_dependency):
+    count = db.query(func.count(complaints.id)).filter(complaints.status == "Pending").scalar()
+    return {"count": count}
+
+
+
+@router.get("/admin/summary", dependencies=[Depends(verify_admin)])
+def dashboard_summary(db: db_dependency):
+    return {
+        "total_students": db.query(func.count(Student.id)).scalar(),
+        "total_rooms": db.query(func.count(Room.id)).scalar(),
+        "pending_complaints": db.query(func.count(complaints.id)).filter(complaints.status == "Pending").scalar(),
+        "average_rating": db.query(func.avg(feedbacks.rating)).scalar(),
+    }
+
+
+
+@router.get("/admin/students/{roll}",status_code = status.HTTP_200_OK)
 def get_student(roll: int, db: db_dependency):
     student = db.query(Student).filter(Student.roll == roll).first()
     if not student:
