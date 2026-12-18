@@ -1,5 +1,4 @@
 import os
-from django.template import response
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.security import OAuth2PasswordBearer,OAuth2PasswordRequestForm
@@ -97,7 +96,7 @@ def register_student(student_data: userCreate, db: db_dependency):
 
 
 @router.post("/login")
-def user_login(db: db_dependency,form_data : Annotated[OAuth2PasswordRequestForm, Depends()]):
+def user_login(db: db_dependency,form_data : Annotated[OAuth2PasswordRequestForm, Depends()], response: Response):
     user = authenticate_user(form_data.username, form_data.password,db)
     if not  user:
         raise HTTPException(status_code=401 , detail='Incorrect email or password')

@@ -32,6 +32,7 @@ class userCreate(BaseModel):
             raise ValueError("Password must contain at least one digit")
         if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", value):
             raise ValueError("Password must contain at least one special character")
+        return value
     # role: Optional[str] = "Student"
 
     
