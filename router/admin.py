@@ -196,15 +196,7 @@ def all_complaints(db: db_dependency, complaint_status : str | None = None):
 
 
 
-@router.patch("/admin/complaints/{complaint_id}", dependencies=[Depends(verify_admin)])
-def update_complaint_status(complaint_id: int, data: ComplaintStatusUpdate, db: db_dependency):
-    
-    complaint = db.query(complaints).filter(complaints.id == complaint_id).first()
-    if not complaint:
-        raise HTTPException(status_code=404, detail="Complaint not found")
-    complaint.status = data.status
-    db.commit()
-    return {"message": "Status updated"}
+
 
 
 @router.get("/admin/feedbacks", dependencies=[Depends(verify_admin)])
@@ -275,3 +267,13 @@ def get_student(roll: int, db: db_dependency):
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
     return student
+
+@router.patch("/admin/complaints/{complaint_id}", dependencies=[Depends(verify_admin)])
+def update_complaint_status(complaint_id: int, data: ComplaintStatusUpdate, db: db_dependency):
+    
+    complaint = db.query(complaints).filter(complaints.id == complaint_id).first()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found")
+    complaint.status = data.status
+    db.commit()
+    return {"message": "Status updated"}

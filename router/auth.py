@@ -1,6 +1,7 @@
 import os
+from django.template import response
 from dotenv import load_dotenv
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.security import OAuth2PasswordBearer,OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from datetime import datetime, timedelta,timezone
@@ -101,4 +102,11 @@ def user_login(db: db_dependency,form_data : Annotated[OAuth2PasswordRequestForm
     if not  user:
         raise HTTPException(status_code=401 , detail='Incorrect email or password')
     token = create_access_token(user.email, user.id,user.role, timedelta(minutes = 60))
+    
+    response.set_cookie(key="access_token",value=f"Bearer {token}",httponly=True,samesite = "none",secure=True,max_age=3600,path="/")
     return {"message": " Login successful","access_token": token}
+
+@router.post("/logout")
+def user_logout(response: Response):
+    response.delete_cookie(key="access_token", path="/")
+    return {"message": "Logged out successfully"}
