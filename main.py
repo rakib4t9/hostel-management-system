@@ -22,3 +22,7 @@ Base.metadata.create_all(bind=engine)
 app.include_router(auth.router)
 app.include_router(student.router)
 app.include_router(admin.router)
+
+@app.get("/")
+def root():
+    return {"message": "Welcome to the Hostel Management System API!"}
