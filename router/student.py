@@ -37,8 +37,8 @@ def my_room(current_user: user_dependency, db: db_dependency):
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found")
 
-    room = student.room
-    if not room:
+    my_room = student.allocations.room if student.allocations else None
+    if not my_room:
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
             content={"message": "No room assigned to this student"},
@@ -46,11 +46,11 @@ def my_room(current_user: user_dependency, db: db_dependency):
 
     return {
         "data": {
-            "room_number": room.room_number,
-            "bulding_name": room.building.name,
-            "floor_number": room.floor_number,
-            "room_type": room.room_type,
-            "capacity": room.capacity,
+            "room_number": my_room.room_number,
+            "bulding_name": my_room.building_name,
+            "floor_number": my_room.floor,
+            "room_type": my_room.room_type,
+            "capacity": my_room.capacity,
         },
     }
     

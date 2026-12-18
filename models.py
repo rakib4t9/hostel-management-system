@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Numeric
+from sqlalchemy import Column, Integer, String, DateTime, Numeric, UniqueConstraint
 from database import Base
 from decimal import Decimal
 from sqlalchemy import Float, ForeignKey,Date, Boolean
@@ -40,14 +40,17 @@ class Student(Base):
 
 class Room(Base):
     __tablename__ = "rooms"
+    __tableargs__ = (
+        UniqueConstraint("building_name", "floor", "room_number", name="unique_room_constraint"),
+    )
     
     id = Column(Integer,primary_key = True, index= True)
-    room_number = Column(String, unique= True, index= True)
-    building_name = Column(String, unique= True, index= True)
-    floor = Column(String, unique =True, index= True)
+    room_number = Column(String, index= True,nullable=False)
+    building_name = Column(String,index= True)
+    floor = Column(String, index= True)
     capacity = Column(Integer, nullable=False)
     rent_per_seat = Column(Numeric(10, 2), nullable=False)
-    room_type = Column(String, unique=True, index=True)
+    room_type = Column(String,index=True)
     status = Column(String, default= "Available")
     
     allocations = relationship("Allocation", back_populates="room")
