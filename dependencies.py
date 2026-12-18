@@ -1,11 +1,11 @@
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
-
+from urllib.parse import unquote
 from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+from jose import JWTError, jwt ,ExpiredSignatureError
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -38,10 +38,16 @@ def create_access_token(email: str, user_id: int, role: str, expires_date: timed
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def get_current_user(request : Request, bearer_token: Annotated[str | None , Depends(OAuth2_bearer)]):
+def get_current_user(request : Request, auto_error = False):
     token = request.cookies.get("access_token")
     if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        if auto_error:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return None
+
+    token = unquote(token)
+    if token.startswith("Bearer "):
+        token = token[len("Bearer "):]  # Remove "Bearer " prefix
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         email = payload.get("sub")
@@ -49,10 +55,12 @@ def get_current_user(request : Request, bearer_token: Annotated[str | None , Dep
         role = payload.get("role")
 
         if email is None or user_id is None:
-            raise HTTPException(status_code=401, detail="Could not validate user")
+            raise HTTPException(status_code=401, detail="Invalid token")
         return {"email": email, "id": user_id, "role": role}
+    except ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token has expired")
     except JWTError:
-        raise HTTPException(status_code=401, detail="Could not validate user")
+        raise HTTPException(status_code=401, detail="Invalid token")
 
 
 user_dependency = Annotated[dict, Depends(get_current_user)]

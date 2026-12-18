@@ -102,7 +102,7 @@ def user_login(db: db_dependency,form_data : Annotated[OAuth2PasswordRequestForm
         raise HTTPException(status_code=401 , detail='Incorrect email or password')
     token = create_access_token(user.email, user.id,user.role, timedelta(minutes = 60))
     
-    response.set_cookie(key="access_token",value=f"Bearer {token}",httponly=True,samesite = "none",secure=True,max_age=3600,path="/")
+    response.set_cookie(key="access_token",value=f"Bearer {token}",httponly=True,samesite = "none",secure=True,max_age=60*60*5,path="/")
     return {"message": " Login successful","access_token": token}
 
 @router.post("/logout")
