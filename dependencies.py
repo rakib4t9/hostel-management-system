@@ -38,14 +38,12 @@ def create_access_token(email: str, user_id: int, role: str, expires_date: timed
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def get_current_user(request : Request, auto_error = False):
+def get_current_user(request : Request):
     token = request.cookies.get("access_token")
     if not token:
-        if auto_error:
             raise HTTPException(status_code=401, detail="Not authenticated")
-        return None
 
-    token = unquote(token)
+    token = unquote(token).strip('"')
     if token.startswith("Bearer "):
         token = token[len("Bearer "):]  # Remove "Bearer " prefix
     try:
