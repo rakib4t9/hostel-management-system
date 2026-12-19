@@ -8,10 +8,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://nibas.vercel.app",
-        "https://hostel-management-system-f6yx.onrender.com",
-        ],
+    allow_origins=["https://nibas.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
