@@ -4,3 +4,4 @@
 seed_admin.py
 pytest.ini
 *.sqlite3
+.vscode
